@@ -78,8 +78,31 @@ td .ari{display:inline}
 .empty{border:1px dashed var(--line);border-radius:14px;padding:28px 20px;text-align:center;color:var(--mute)}
 .foot{font-size:.82rem;color:var(--mute);border-top:1px solid var(--line);margin-top:22px;padding-top:12px}
 .pager{display:flex;justify-content:space-between;margin-top:18px;gap:10px}
-#menu{display:none}
+#menu,#aa,#back{display:none}
+.home h2{font-size:1.9rem;margin:6px 0 4px;line-height:1.2}
+.home .lead{color:var(--mute);margin:0 0 16px}
+.notice{background:#fff3d6;color:#3d3217;border:1px solid #e3c978;border-radius:14px;padding:12px 16px;font-size:.93rem;line-height:1.6}
+[data-theme=dark] .notice{background:#3a301a;color:#f0e2bd;border-color:#6b5a2a}
+.notice details{margin-top:6px}.notice summary{cursor:pointer;color:var(--acc);text-decoration:underline}
+.notice .lg div{margin:8px 0 0}
+.cont{display:block;width:100%;text-align:left;margin:16px 0 14px;background:#2a5435;border-color:#2a5435;color:#fff;border-radius:16px;padding:14px 18px}
+.cont b{display:block;font-size:1.1rem}.cont span{font-size:.88rem;opacity:.85}
+.hq{width:100%;padding:13px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:18px}
+.home h4{margin:18px 0 8px;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.card{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:10px}
+.card .ic{flex:none;width:42px;height:42px;border-radius:50%;background:var(--soft);color:var(--acc);display:grid;place-items:center;font-weight:600}
+.card .tx{flex:1;min-width:0}.card .tx b{display:block;line-height:1.35}
+.card .tx small{display:block;color:var(--mute);font-size:.82rem;margin-top:2px}
+.card .tx .dots{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.card .ar2{flex:none;max-width:34%;font-family:Amiri,"Traditional Arabic",serif;font-size:1.35rem;color:var(--acc);direction:rtl;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:860px){
+ #menu{display:none!important}
+ #aa{display:inline-block;font-weight:700}
+ #back{display:inline-block;font-size:1.3rem;line-height:1;padding:2px 12px}
+ #back[hidden]{display:none}
+ #min,#plus{display:none}
+ header h1{font-size:1.05rem;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ header h1 small{display:none}
  .wrap{display:block}
  #menu{display:inline-block}
  nav{display:none;position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
@@ -93,9 +116,11 @@ td .ari{display:inline}
 <body>
 <header>
  <button id="menu" aria-label="Daftar bagian">☰</button>
+ <button id="back" aria-label="Kembali ke daftar" hidden>‹</button>
  <h1>Khawatir asy-Sya'rawi Haulal Qur'anil Karim<small>Muhammad Mutawalli asy-Sya'rawi · terjemah bebas ke bahasa Indonesia</small></h1>
  <button id="min" aria-label="Perkecil huruf">A−</button>
  <button id="plus" aria-label="Perbesar huruf">A+</button>
+ <button id="aa" aria-label="Ukuran huruf">Aa</button>
  <button id="theme" aria-label="Ganti tema">◐</button>
 </header>
 <div class="wrap">
@@ -119,6 +144,8 @@ const load = (k,d) => { try { return localStorage.getItem(k) || d } catch(e) { r
 const save = (k,v) => { try { localStorage.setItem(k,v) } catch(e) {} };
 const badge = k => `<span class="badge b-${k}"><i aria-hidden="true">${KIND[k][0]}</i>${KIND[k][1]}</span>`;
 const strip = h => h.replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">");
+const mob = () => matchMedia("(max-width:860px)").matches;
+let home = mob() && !/^#b\w+/.test(location.hash);
 let cur = 0, tab = load("tab","terjemah"), size = +load("size",17);
 if(!TABS.some(t=>t[0]===tab)) tab = "terjemah";
 const byId = id => DATA.findIndex(d=>d.id===id);
@@ -163,7 +190,29 @@ function blockHTML(b, mode){
   }
   return "";
 }
+const letter = d => /^Bagian (\d+)/.test(d.label) ? d.label.replace("Bagian ","") : d.group.replace(/^Al-/,"").charAt(0);
+const arT = d => ((d.meta.cakupan_ayat||"").match(/[\u0600-\u06FF][\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF\s]*/)||[""])[0].trim();
+function homeView(){
+  const q = ($("#hq")||{}).value ? $("#hq").value.trim().toLowerCase() : "";
+  const groups = [...new Set(DATA.map(d=>d.group))];
+  const d0 = DATA[cur];
+  let cards = "", g = "";
+  DATA.forEach((d,i)=>{
+    if(q && !hay(d).includes(q)) return;
+    if(d.group!==g){ g=d.group; cards += `<h4>${g}</h4>`; }
+    cards += `<button class="card" data-i="${i}"><span class="ic">${letter(d)}</span><span class="tx"><b>${d.label===d.group||d.short===d.group?d.group:d.label+" · "+d.short}</b><small>${d.subs.length} tema · ${d.meta.halaman_sumber.replace(/^Juz \d+,\s*/,"").replace(/\s*\(page_id[^)]*\)/,"")}</small><span class="dots">${dots(d)}</span></span><span class="ar2" lang="ar">${arT(d)}</span></button>`;
+  });
+  $("#main").innerHTML = `<div class="home"><h2>Khawatir asy-Sya'rawi</h2>
+   <p class="lead">Terjemah bebas Khawatir asy-Sya'rawi Haulal Qur'anil Karim: ${groups.join(", ")}.</p>
+   <div class="notice"><b>Draf.</b> ${((DATA[0].meta.status||"").split(/\s[—-]\s/)[1]||"Bacaan pribadi, belum dipublikasikan").replace(/^./,c=>c.toUpperCase())}. Penanda ⚠ menandai hadis, atsar, dan nukilan yang belum terverifikasi, atau pandangan penulis. <details><summary>Selengkapnya</summary><div class="lg">${Object.keys(KIND).map(k=>`<div>${badge(k)} ${KIND[k][2]}</div>`).join("")}</div></details></div>
+   <button class="cont" data-i="${cur}"><b>Lanjutkan membaca</b><span>${d0.label===d0.group||d0.short===d0.group?d0.group:d0.label+" · "+d0.short}</span></button>
+   <input id="hq" class="hq" type="search" placeholder="Cari bagian atau isi…" aria-label="Cari" value="${q.replace(/"/g,"&quot;")}">
+   ${cards || "<p>Tidak ditemukan.</p>"}</div>`;
+  const h = $("#hq"); h.oninput = () => { const pos=h.selectionStart; homeView(); const n=$("#hq"); n.focus(); n.setSelectionRange(pos,pos); };
+}
 function view(){
+  $("#back").hidden = !(mob() && !home);
+  if(mob() && home) return homeView();
   const d = DATA[cur], m = d.meta;
   const chips = ["ok","part","nosrc","opin","info"].filter(k=>d.stats[k]).map(k=>`<span title="${KIND[k][2]}">${badge(k)} ×${d.stats[k]}</span>`).join("") || "<span class='foot' style='border:0;margin:0;padding:0'>Tidak ada penanda verifikasi pada bagian ini.</span>";
   const intro = d.intro.length ? `<details><summary>Cara membaca bagian ini (dari berkas)</summary>${d.intro.map(b=>b.t==="q"?`<blockquote>${b.h}</blockquote>`:`<p>${b.h}</p>`).join("")}</details>` : "";
@@ -197,7 +246,7 @@ function view(){
     </div>
     <p class="foot">Terjemah bebas dari ucapan asy-Sya'rawi; ayat dan hadis dikutip sebagaimana tertulis di berkas sumber. Penanda verifikasi di atas mencerminkan catatan pada berkas, bukan penilaian baru. Cocokkan dengan kitab asli sebelum dipublikasikan.</p>`;
 }
-function go(i){ cur=i; save("bagian",DATA[i].id); history.replaceState(null,"","#b"+DATA[i].id); list(); view(); $("#nav").classList.remove("open"); scrollTo(0,0) }
+function go(i){ home=false; cur=i; save("bagian",DATA[i].id); history.replaceState(null,"","#b"+DATA[i].id); list(); view(); $("#nav").classList.remove("open"); scrollTo(0,0) }
 document.addEventListener("click", e => {
   const a = e.target.closest("a[data-s]"); if(a){ $("#nav").classList.remove("open"); if(tab==="arab"&&!document.querySelector(a.getAttribute("href"))){ tab="terjemah"; view(); } return; }
   const b = e.target.closest("button"); if(!b) return;
@@ -205,6 +254,9 @@ document.addEventListener("click", e => {
   if(b.dataset.t){ tab=b.dataset.t; save("tab",tab); view() }
 });
 $("#q").oninput = list;
+$("#back").onclick = () => { home=true; history.replaceState(null,"",location.pathname); view(); scrollTo(0,0) };
+$("#aa").onclick = () => setSize(size>=22?15:size+2);
+addEventListener("resize", () => { if(!mob()) home=false; view() });
 $("#menu").onclick = () => $("#nav").classList.toggle("open");
 const setSize = n => { size=Math.max(14,Math.min(26,n)); document.documentElement.style.setProperty("--fs",size+"px"); save("size",size) };
 $("#plus").onclick = () => setSize(size+1);
