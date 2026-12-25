@@ -163,8 +163,9 @@ def main():
     ap.add_argument("--template", default=str(Path(__file__).with_name("template.html")))
     ap.add_argument("--only", nargs="*", help="nomor berkas, mis. 03 12")
     a = ap.parse_args()
-    files = sorted(p for p in Path(a.src).glob("[0-9][0-9]-*.md") if not DUP.search(p.name))
-    if a.only: files = [p for p in files if p.name[:2] in a.only]
+    files = sorted((p for p in Path(a.src).glob("[0-9]*-*.md") if re.match(r"\d+-", p.name) and not DUP.search(p.name)),
+                   key=lambda p: int(p.name.split("-")[0]))
+    if a.only: files = [p for p in files if p.name.split("-")[0].lstrip("0") in [o.lstrip("0") for o in a.only]]
     data = [parse_file(p) for p in files]
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     tpl = Path(a.template).read_text(encoding="utf-8")
