@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Khawatir asy-Sya'rawi Haulal Qur'anil Karim — Terjemah</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#2a5435">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/amiri@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/amiri@5/700.css">
 <style>
@@ -89,6 +94,7 @@ td .ari{display:inline}
 .seg button{border:0;border-radius:0;padding:10px 18px;font-size:1rem}
 .seg button+button{border-inline-start:1px solid var(--line)}
 .seg button.on{background:#2a5435;color:#fff}
+#sheet .alt{width:100%;margin-top:14px;background:var(--card);border-radius:14px;padding:13px;font-size:1rem}
 #sheet .done{width:100%;margin-top:18px;background:#2a5435;border-color:#2a5435;color:#fff;border-radius:14px;padding:14px;font-size:1.05rem}
 .home h2{font-size:1.9rem;margin:6px 0 4px;line-height:1.2}
 .home .lead{color:var(--mute);margin:0 0 16px}
@@ -143,6 +149,8 @@ td .ari{display:inline}
   <div class="row"><span>Ukuran huruf</span><span class="seg"><button id="s-min" aria-label="Perkecil huruf">A−</button><button id="s-plus" aria-label="Perbesar huruf">A+</button></span></div>
   <div class="row"><span>Tema</span><span class="seg" id="s-theme"><button data-th="light">Terang</button><button data-th="sepia">Sepia</button><button data-th="dark">Gelap</button></span></div>
   <div class="row"><span>Catatan ⚠ terbuka</span><span class="seg" id="s-notes"><button data-nt="0">Tutup</button><button data-nt="1">Buka</button></span></div>
+  <div class="row"><span>Status offline</span><span id="off" style="color:var(--mute);font-size:.95rem">memeriksa…</span></div>
+  <button id="reload" class="alt">Unduh ulang semua untuk offline</button>
   <button class="done" data-close>Tutup</button>
  </div>
 </div>
@@ -302,6 +310,30 @@ $("#s-min").onclick = () => setSize(size-1);
 $("#srch").onclick = () => { if(!home){ home=true; history.replaceState(null,"",location.pathname); view() } const h=$("#hq"); scrollTo(0,0); if(h) h.focus() };
 setTheme(load("theme", matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
 setSize(size); list(); view();
+// ===== Offline (service worker + cache) =====
+const VER = "__VER__", CK = "khawatir-" + VER;
+const FONTS = ["https://cdn.jsdelivr.net/npm/@fontsource/amiri@5/400.css","https://cdn.jsdelivr.net/npm/@fontsource/amiri@5/700.css"];
+async function offStatus(){
+  const el = $("#off");
+  if(!("serviceWorker" in navigator) || !window.caches){ el.textContent = "tidak didukung"; return }
+  try { const n = (await (await caches.open(CK)).keys()).length; el.textContent = n>=4 ? `siap offline ✓ (${n} berkas)` : (n ? `sebagian (${n} berkas)` : "belum diunduh"); } catch(e){ el.textContent = "belum diunduh" }
+}
+async function prime(force){
+  if(!("serviceWorker" in navigator) || !window.caches) return;
+  if(force) await caches.delete(CK);
+  const c = await caches.open(CK);
+  await Promise.all(["./","./index.html","./manifest.webmanifest","./icon-192.png"].map(u => c.add(u).catch(()=>{})));
+  for(const u of FONTS){ try {
+    const r = await fetch(u); await c.put(u, r.clone());
+    const css = await r.text();
+    for(const m of css.matchAll(/url\(([^)]+)\)/g)){ const f = new URL(m[1].replace(/["']/g,""), u).href; if(!(await c.match(f))) await c.add(f).catch(()=>{}) }
+  } catch(e){} }
+}
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").then(() => prime(false)).then(offStatus).catch(()=>{}));
+}
+$("#reload").onclick = async () => { $("#off").textContent = "mengunduh…"; await prime(true); offStatus() };
+const _aa = $("#aa").onclick; $("#aa").onclick = () => { _aa(); offStatus() };
 </script>
 </body>
 </html>

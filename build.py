@@ -168,7 +168,16 @@ def main():
     data = [parse_file(p) for p in files]
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     tpl = Path(a.template).read_text(encoding="utf-8")
+    import hashlib, shutil
+    ver = hashlib.sha1(js.encode()).hexdigest()[:10] + "-" + hashlib.sha1(tpl.encode()).hexdigest()[:6]
+    tpl = tpl.replace("__VER__", ver)
     Path(a.out).write_text(tpl.replace("/*__DATA__*/[]", js), encoding="utf-8")
+    pwa = Path(__file__).with_name("pwa")
+    if pwa.is_dir():
+        od = Path(a.out).resolve().parent
+        for f in ("manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"):
+            shutil.copy(pwa / f, od / f)
+        (od / "sw.js").write_text((pwa / "sw.js.tpl").read_text().replace("__VER__", ver))
     tot = {k: sum(d["stats"][k] for d in data) for k in data[0]["stats"]}
     print("bagian: %d | penanda: %s | ukuran: %.0f KB" % (len(data), tot, Path(a.out).stat().st_size / 1024))
 
