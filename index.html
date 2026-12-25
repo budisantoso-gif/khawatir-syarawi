@@ -78,7 +78,18 @@ td .ari{display:inline}
 .empty{border:1px dashed var(--line);border-radius:14px;padding:28px 20px;text-align:center;color:var(--mute)}
 .foot{font-size:.82rem;color:var(--mute);border-top:1px solid var(--line);margin-top:22px;padding-top:12px}
 .pager{display:flex;justify-content:space-between;margin-top:18px;gap:10px}
-#menu,#aa,#back{display:none}
+#menu,#aa,#back,#srch{display:none}
+[data-theme=sepia]{--bg:#f6efdc;--card:#fcf7ea;--ink:#3a3023;--mute:#7b6d58;--line:#e4d8ba;--acc:#2a5435;--soft:#ece3c8;--gold:#a9822f}
+#sheet[hidden]{display:none}
+#sheet{position:fixed;inset:0;z-index:20}
+#sheet .bd{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+#sheet .pan{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:24px 24px 0 0;padding:14px 22px 28px;max-width:640px;margin:0 auto}
+#sheet .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);font-size:1.05rem}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{border:0;border-radius:0;padding:10px 18px;font-size:1rem}
+.seg button+button{border-inline-start:1px solid var(--line)}
+.seg button.on{background:#2a5435;color:#fff}
+#sheet .done{width:100%;margin-top:18px;background:#2a5435;border-color:#2a5435;color:#fff;border-radius:14px;padding:14px;font-size:1.05rem}
 .home h2{font-size:1.9rem;margin:6px 0 4px;line-height:1.2}
 .home .lead{color:var(--mute);margin:0 0 16px}
 .notice{background:#fff3d6;color:#3d3217;border:1px solid #e3c978;border-radius:14px;padding:12px 16px;font-size:.93rem;line-height:1.6}
@@ -97,7 +108,9 @@ td .ari{display:inline}
 .card .ar2{flex:none;max-width:34%;font-family:Amiri,"Traditional Arabic",serif;font-size:1.35rem;color:var(--acc);direction:rtl;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:860px){
  #menu{display:none!important}
- #aa{display:inline-block;font-weight:700}
+ #aa{display:inline-block;font-weight:700;font-size:1.15rem;border:0}
+ #srch{display:inline-block;border:0;font-size:1.3rem}
+ #theme{display:none}
  #back{display:inline-block;font-size:1.3rem;line-height:1;padding:2px 12px}
  #back[hidden]{display:none}
  #min,#plus{display:none}
@@ -120,9 +133,19 @@ td .ari{display:inline}
  <h1>Khawatir asy-Sya'rawi Haulal Qur'anil Karim<small>Muhammad Mutawalli asy-Sya'rawi · terjemah bebas ke bahasa Indonesia</small></h1>
  <button id="min" aria-label="Perkecil huruf">A−</button>
  <button id="plus" aria-label="Perbesar huruf">A+</button>
- <button id="aa" aria-label="Ukuran huruf">Aa</button>
+ <button id="srch" aria-label="Cari">⌕</button>
+ <button id="aa" aria-label="Pengaturan tampilan">Aa</button>
  <button id="theme" aria-label="Ganti tema">◐</button>
 </header>
+<div id="sheet" hidden>
+ <div class="bd" data-close></div>
+ <div class="pan" role="dialog" aria-label="Pengaturan tampilan">
+  <div class="row"><span>Ukuran huruf</span><span class="seg"><button id="s-min" aria-label="Perkecil huruf">A−</button><button id="s-plus" aria-label="Perbesar huruf">A+</button></span></div>
+  <div class="row"><span>Tema</span><span class="seg" id="s-theme"><button data-th="light">Terang</button><button data-th="sepia">Sepia</button><button data-th="dark">Gelap</button></span></div>
+  <div class="row"><span>Catatan ⚠ terbuka</span><span class="seg" id="s-notes"><button data-nt="0">Tutup</button><button data-nt="1">Buka</button></span></div>
+  <button class="done" data-close>Tutup</button>
+ </div>
+</div>
 <div class="wrap">
  <nav id="nav" aria-label="Daftar bagian"><input id="q" type="search" placeholder="Cari bagian, tema, atau isi…" aria-label="Cari"><div id="list"></div>
   <div class="legend" id="legend"></div></nav>
@@ -146,6 +169,7 @@ const badge = k => `<span class="badge b-${k}"><i aria-hidden="true">${KIND[k][0
 const strip = h => h.replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">");
 const mob = () => matchMedia("(max-width:860px)").matches;
 let home = mob() && !/^#b\w+/.test(location.hash);
+let notesOpen = load("notes","0")==="1";
 let cur = 0, tab = load("tab","terjemah"), size = +load("size",17);
 if(!TABS.some(t=>t[0]===tab)) tab = "terjemah";
 const byId = id => DATA.findIndex(d=>d.id===id);
@@ -186,7 +210,7 @@ function blockHTML(b, mode){
       const k = b.t==="ayat"?"Ayat Al-Qur'an":"Hadis / riwayat";
       return `<figure class="q ${b.t}"><div class="k">${k}</div><p class="ar" lang="ar">${b.ar}</p>${b.ref?`<div class="ref">${b.ref}</div>`:""}${mode==="terjemah"&&b.tr?`<div class="tr">${b.tr}</div>`:""}</figure>`;
     }
-    case "note": return mode==="arab" ? "" : noteHTML(b, mode==="catatan", mode==="catatan");
+    case "note": return mode==="arab" ? "" : noteHTML(b, mode==="catatan"||notesOpen, mode==="catatan");
   }
   return "";
 }
@@ -255,14 +279,27 @@ document.addEventListener("click", e => {
 });
 $("#q").oninput = list;
 $("#back").onclick = () => { home=true; history.replaceState(null,"",location.pathname); view(); scrollTo(0,0) };
-$("#aa").onclick = () => setSize(size>=22?15:size+2);
 addEventListener("resize", () => { if(!mob()) home=false; view() });
 $("#menu").onclick = () => $("#nav").classList.toggle("open");
 const setSize = n => { size=Math.max(14,Math.min(26,n)); document.documentElement.style.setProperty("--fs",size+"px"); save("size",size) };
 $("#plus").onclick = () => setSize(size+1);
 $("#min").onclick = () => setSize(size-1);
-const setTheme = t => { document.documentElement.dataset.theme=t; save("theme",t) };
+const setTheme = t => { document.documentElement.dataset.theme=t; save("theme",t); syncSheet() };
 $("#theme").onclick = () => setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+function syncSheet(){
+  const t = document.documentElement.dataset.theme;
+  document.querySelectorAll("#s-theme button").forEach(b=>b.classList.toggle("on",b.dataset.th===t));
+  document.querySelectorAll("#s-notes button").forEach(b=>b.classList.toggle("on",(b.dataset.nt==="1")===notesOpen));
+}
+$("#aa").onclick = () => { syncSheet(); $("#sheet").hidden = false };
+$("#sheet").onclick = e => {
+  if(e.target.closest("[data-close]")) { $("#sheet").hidden = true; return }
+  const th = e.target.closest("[data-th]"); if(th) setTheme(th.dataset.th);
+  const nt = e.target.closest("[data-nt]"); if(nt){ notesOpen = nt.dataset.nt==="1"; save("notes",notesOpen?"1":"0"); syncSheet(); if(!(mob()&&home)) view() }
+};
+$("#s-plus").onclick = () => setSize(size+1);
+$("#s-min").onclick = () => setSize(size-1);
+$("#srch").onclick = () => { if(!home){ home=true; history.replaceState(null,"",location.pathname); view() } const h=$("#hq"); scrollTo(0,0); if(h) h.focus() };
 setTheme(load("theme", matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
 setSize(size); list(); view();
 </script>
