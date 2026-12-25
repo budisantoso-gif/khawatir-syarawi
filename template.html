@@ -200,7 +200,7 @@ function homeView(){
   DATA.forEach((d,i)=>{
     if(q && !hay(d).includes(q)) return;
     if(d.group!==g){ g=d.group; cards += `<h4>${g}</h4>`; }
-    cards += `<button class="card" data-i="${i}"><span class="ic">${letter(d)}</span><span class="tx"><b>${d.label===d.group||d.short===d.group?d.group:d.label+" · "+d.short}</b><small>${d.subs.length} tema · ${d.meta.halaman_sumber.replace(/^Juz \d+,\s*/,"").replace(/\s*\(page_id[^)]*\)/,"")}</small><span class="dots">${dots(d)}</span></span><span class="ar2" lang="ar">${arT(d)}</span></button>`;
+    cards += `<button class="card" data-i="${i}"><span class="ic">${letter(d)}</span><span class="tx"><b>${d.label===d.group||d.short===d.group?d.group:d.label+" · "+d.short}</b><small>${d.subs.length} tema · ${d.meta.halaman_sumber.replace(/^Juz \d+,\s*/,"").replace(/\s*\(page_id[^)]*\)/,"")}</small></span><span class="ar2" lang="ar">${arT(d)}</span></button>`;
   });
   $("#main").innerHTML = `<div class="home"><h2>Khawatir asy-Sya'rawi</h2>
    <p class="lead">Terjemah bebas Khawatir asy-Sya'rawi Haulal Qur'anil Karim: ${groups.join(", ")}.</p>
