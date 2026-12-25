@@ -148,7 +148,8 @@ def parse_file(path):
         if b["t"] == "note": stats[b["k"]] += 1
     jud = meta.get("judul", path.stem)
     m = re.search(r"bagian (\d+)", jud)
-    group = "Al-Fatihah" if "Fatihah" in jud else ("Al-Baqarah" if "Baqarah" in jud else "Lainnya")
+    mg = re.match(r"Tafsir asy-Sya'rawi\s*—\s*(.+?)(?:,\s*bagian|\s*\(|$)", jud)
+    group = mg.group(1).strip() if mg else "Lainnya"
     label = ("Bagian %s" % m.group(1)) if m else group
     cak = meta.get("cakupan_ayat", "")
     short = re.split(r"\s+[\(（]", cak)[0] if cak else ""
