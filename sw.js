@@ -1,4 +1,4 @@
-const V = "khawatir-0c9ec3826c-7221db";
+const V = "khawatir-cd780d9c1a-7221db";
 const CORE = ["./","./index.html","./manifest.webmanifest","./icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("khawatir-") && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
